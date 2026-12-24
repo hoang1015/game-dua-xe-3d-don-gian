@@ -15,9 +15,13 @@
 
     window.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
+      const onButton = e.target instanceof HTMLButtonElement;
+      // Phím đang giữ từ trước không được tự bấm nút vừa hiện ra
+      // (ví dụ giữ phanh tay lúc cán đích rồi lỡ bấm "Đua lại").
+      if (e.repeat && onButton && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); return; }
       if (KEYS[e.code]) {
-        // Đang chọn nút trong menu thì để phím cách bấm nút như bình thường.
-        if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return;
+        // Trong menu, phím cách bấm nút và mũi tên chọn độ khó như bình thường.
+        if ((onButton && e.code === 'Space') || e.target instanceof HTMLInputElement) return;
         e.preventDefault();
         keys.add(e.code);
       } else if (!e.repeat) {
@@ -31,6 +35,12 @@
       const press = (e) => { e.preventDefault(); touches.set(e.pointerId, btn.dataset.hold); };
       const release = (e) => touches.delete(e.pointerId);
       btn.addEventListener('pointerdown', press);
+      // Trượt ngón tay sang nút khác thì đổi theo nút đó; lệch ra ngoài thì vẫn giữ nút cũ.
+      btn.addEventListener('pointermove', (e) => {
+        if (!touches.has(e.pointerId)) return;
+        const over = document.elementFromPoint(e.clientX, e.clientY);
+        if (over && over.dataset.hold) touches.set(e.pointerId, over.dataset.hold);
+      });
       btn.addEventListener('pointerup', release);
       btn.addEventListener('pointercancel', release);
       btn.addEventListener('lostpointercapture', release);

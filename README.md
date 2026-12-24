@@ -10,7 +10,7 @@ Game đua xe chạy ngay trên trình duyệt, viết bằng JavaScript và [Thr
 
 Mở [link chơi](https://hoang1015.github.io/game-dua-xe-3d-don-gian/) là vào game luôn, không cần tải về.
 
-Muốn chơi khi không có mạng, hãy tải mã nguồn về rồi bấm đúp vào `index.html`. Không cần cài đặt gì, vì Three.js đã có sẵn trong thư mục `vendor`.
+Muốn chơi khi không có mạng, hãy tải mã nguồn về (**Code → Download ZIP**), giải nén ra một thư mục rồi bấm đúp vào `index.html`. Không cần cài đặt gì, vì Three.js đã có sẵn trong thư mục `vendor`.
 
 | Phím | Tác dụng |
 | --- | --- |
@@ -24,7 +24,7 @@ Muốn chơi khi không có mạng, hãy tải mã nguồn về rồi bấm đú
 
 Nếu đang bật bộ gõ tiếng Việt, hãy dùng các phím mũi tên vì bộ gõ có thể chặn phím `W`. Trên điện thoại, game tự hiện nút cảm ứng.
 
-Mẹo: chạy lên cỏ sẽ bị chậm lại, nên nhả ga và phanh trước khi vào cua. Vòng nhanh nhất được lưu trong trình duyệt.
+Mẹo: chạy lên cỏ sẽ bị chậm lại, nên nhả ga và phanh trước khi vào cua. Kỷ lục vòng được lưu trong trình duyệt.
 
 ## Cấu trúc mã nguồn
 
@@ -36,6 +36,7 @@ Mẹo: chạy lên cỏ sẽ bị chậm lại, nên nhả ga và phanh trước
 | `js/hud.js` | Đồng hồ, bản đồ nhỏ, bảng kết quả |
 | `js/input.js` | Bàn phím và nút cảm ứng |
 | `js/audio.js` | Tiếng máy, tiếng lốp |
+| `js/utils.js` | Hàm nhỏ dùng chung: giới hạn số, làm mượt, đổi giờ |
 
 Vài chỗ dễ chỉnh:
 

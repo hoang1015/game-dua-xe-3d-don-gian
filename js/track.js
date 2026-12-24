@@ -204,13 +204,13 @@
     gate.add(line);
 
     const steel = new THREE.MeshLambertMaterial({ color: 0x39404d });
-    for (const x of [-10, 10]) {
+    for (const x of [-14.2, 14.2]) { // ngoài hàng rào, để xe không chạy xuyên cột
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, 8, 0.7), steel);
       post.position.set(x, 4, 0);
       post.castShadow = true;
       gate.add(post);
     }
-    const banner = canvasTexture(1024, 96, (ctx, w, h) => {
+    const banner = canvasTexture(1472, 96, (ctx, w, h) => {
       ctx.fillStyle = '#101828'; ctx.fillRect(0, 0, w, h);
       for (let i = 0; i < 12; i++) {
         ctx.fillStyle = (i % 4 < 2) === (i % 2 === 0) ? '#fff' : '#000';
@@ -223,7 +223,7 @@
       ctx.fillText('XUẤT PHÁT  •  VỀ ĐÍCH', w / 2, h / 2 + 4);
     });
     const face = new THREE.MeshBasicMaterial({ map: banner });
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(20.9, 1.9, 0.95), [steel, steel, steel, steel, face, face]);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(29.1, 1.9, 0.95), [steel, steel, steel, steel, face, face]);
     beam.position.y = 7.4;
     beam.castShadow = true;
     gate.add(beam);

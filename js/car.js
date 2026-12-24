@@ -17,6 +17,7 @@
   const GRIP_DRIFT = 2.4;     // độ bám khi kéo phanh tay
   const GRIP_GRASS = 5;
   const HALF_WIDTH = 1.05;
+  const HALF_LENGTH = 2.15;
   const BODY_CIRCLES = [1.15, -1.15]; // mỗi xe là 2 hình tròn đặt trước/sau
   const BODY_RADIUS = 1.15;
 
@@ -40,7 +41,7 @@
     car.vx = car.vz = car.speed = car.steer = car.slip = 0;
     const proj = track.project(car.x, car.z);
     car.trackIndex = proj.index; car.trackS = proj.s; car.lateral = proj.lateral;
-    car.offroad = false; car.stuckTime = 0; car.wallHit = 0;
+    car.offroad = car.braking = false; car.stuckTime = 0; car.wallHit = 0;
     car.progress = progress;
   }
 
@@ -51,7 +52,7 @@
 
   function stepCar(car, track, dt) {
     const input = car.input;
-    // Xe càng nhanh, vô lăng trả lái càng chậm để dễ điều khiển.
+    // Vô lăng xoay dần chứ không đổi ngay; thả phím thì trả lái nhanh hơn lúc bẻ lái.
     car.steer += (R.clamp(input.steer, -1, 1) - car.steer) * R.damp(input.steer === 0 ? 12 : 8, dt);
 
     let fx = Math.sin(car.heading), fz = Math.cos(car.heading);
@@ -98,7 +99,9 @@
   /** Cập nhật vị trí trên đường, chặn ở hàng rào và cộng dồn quãng đường. */
   function updateTrackPosition(car, track) {
     const p = track.project(car.x, car.z, car.trackIndex);
-    const limit = track.wallOffset - HALF_WIDTH;
+    // Xe đứng xiên thì đầu hoặc đuôi chạm tường trước, nên phải chặn sớm hơn.
+    const turn = car.heading - track.heading[p.index];
+    const limit = track.wallOffset - HALF_WIDTH * Math.abs(Math.cos(turn)) - HALF_LENGTH * Math.abs(Math.sin(turn));
     car.wallHit = 0;
     if (Math.abs(p.lateral) > limit) {
       const sign = Math.sign(p.lateral);
@@ -183,9 +186,9 @@
     input.throttle = car.speed < wanted ? 1 : 0;
     input.brake = car.speed > wanted + 2.5 ? R.clamp((car.speed - wanted) / 10, 0.2, 1) : 0;
 
-    // Bị kẹt (đâm tường, xe khác chặn) thì tự về giữa đường.
+    // Bị kẹt (đâm tường, xe khác chặn) thì tự về đường, ở làn đang muốn đi để không kẹt lại chỗ cũ.
     car.stuckTime = Math.abs(car.speed) < 2.5 ? car.stuckTime + dt : 0;
-    if (car.stuckTime > 2.5) resetToTrack(car, track);
+    if (car.stuckTime > 2.5) placeCar(car, track, car.trackIndex, R.clamp(lane, -5, 5), car.progress);
   }
 
   // ---------------------------------------------------------------- mô hình 3D
@@ -247,9 +250,10 @@
       if (z > 0) pivots.push(pivot);
     }
 
+    let brakeLit = 0; // giữ đèn phanh sáng thêm một chút cho khỏi nhấp nháy
     return {
       root,
-      /** Chép trạng thái vật lý sang mô hình. `lean` là độ nghiêng thân xe. */
+      /** Chép trạng thái vật lý sang mô hình, kèm độ nghiêng thân xe khi cua và phanh. */
       sync(car, dt) {
         root.position.set(car.x, 0.04, car.z);
         root.rotation.y = car.heading;
@@ -260,7 +264,8 @@
         const pitch = car.braking ? 0.025 : car.input.throttle > 0 && car.speed < 40 ? -0.018 : 0;
         body.rotation.z += (roll - body.rotation.z) * k;
         body.rotation.x += (pitch - body.rotation.x) * k;
-        brake.color.setHex(car.braking || car.input.handbrake ? 0xff2a2a : 0x8c1212);
+        brakeLit = car.braking || car.input.handbrake ? 0.15 : brakeLit - dt;
+        brake.color.setHex(brakeLit > 0 ? 0xff2a2a : 0x8c1212);
       },
     };
   }

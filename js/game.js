@@ -3,7 +3,7 @@
   'use strict';
 
   const LAPS = 3;
-  const STEP = 1 / 120;           // bước vật lý cố định, không phụ thuộc máy nhanh hay chậm
+  const STEP = 1 / 120;           // bước vật lý dài nhất; khung hình dài hơn thì chia nhỏ ra
   const BEST_KEY = 'racing3d.bestLap';
   const RACERS = [
     { name: 'Bạn', color: 0xe02d2d, css: '#ff4b4b' },
@@ -15,7 +15,7 @@
   const CAMERAS = [
     { back: 7.2, up: 2.9, look: 5, height: 1.2 },
     { back: 11.5, up: 5, look: 6, height: 1 },
-    { back: -0.5, up: 1.28, look: 20, height: 1.05, fixed: true }, // nhìn từ nắp ca-pô
+    { back: -1, up: 1.32, look: 20, height: 1.05, fixed: true }, // nhìn từ nắp ca-pô
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -71,7 +71,7 @@
       bestLap: loadBest(), difficulty: 'normal',
     };
     let cameraIndex = 0, shake = 0, wrongTime = 0, bumpCooldown = 0, menuAngle = 0;
-    const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+    const camLook = new THREE.Vector3();
     let camHeading = 0;
 
     function lineUp() {
@@ -89,7 +89,6 @@
       wrongTime = 0; shake = 0;
       camHeading = player.heading;
       placeCamera(1);
-      camPos.copy(camera.position);
     }
 
     // ------------------------------------------------------------ menu và phím bấm
@@ -101,6 +100,8 @@
     function startRace() {
       audio.start();
       input.clear();
+      // Đọc thẳng từ menu vì trình duyệt có thể tự khôi phục lựa chọn cũ khi bấm Back.
+      state.difficulty = document.querySelector('input[name=difficulty]:checked').value;
       state.mode = 'countdown'; state.paused = false; state.countdown = 3.6;
       lineUp();
       show(null);
@@ -130,15 +131,21 @@
       $('mute').textContent = muted ? 'Bật tiếng' : 'Tắt tiếng';
     }
 
+    function nextCamera() { cameraIndex = (cameraIndex + 1) % CAMERAS.length; }
+
+    function resetPlayer() {
+      if (state.mode === 'racing' && !state.paused) R.resetToTrack(player, track);
+    }
+
     function onAction(code, e) {
-      const onButton = e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement;
+      const onButton = e.target instanceof HTMLButtonElement;
       if (code === 'Enter' && !onButton) {
         if (state.mode === 'menu' || state.mode === 'finished') startRace();
         else if (state.paused) setPaused(false);
       } else if (code === 'KeyP' || code === 'Escape') setPaused(!state.paused);
       else if (code === 'KeyM') toggleMute();
-      else if (code === 'KeyC') cameraIndex = (cameraIndex + 1) % CAMERAS.length;
-      else if (code === 'KeyR' && state.mode === 'racing' && !state.paused) R.resetToTrack(player, track);
+      else if (code === 'KeyC') nextCamera();
+      else if (code === 'KeyR') resetPlayer();
     }
 
     $('start').addEventListener('click', startRace);
@@ -149,13 +156,13 @@
     $('toMenu').addEventListener('click', openMenu);
     $('mute').addEventListener('click', toggleMute);
     $('touchPause').addEventListener('click', () => setPaused(true));
-    $('touchCamera').addEventListener('click', () => { cameraIndex = (cameraIndex + 1) % CAMERAS.length; });
-    $('touchReset').addEventListener('click', () => { if (state.mode === 'racing') R.resetToTrack(player, track); });
-    for (const radio of document.querySelectorAll('input[name=difficulty]')) {
-      radio.addEventListener('change', () => { state.difficulty = radio.value; });
-      if (radio.checked) state.difficulty = radio.value;
-    }
-    document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+    $('touchCamera').addEventListener('click', nextCamera);
+    $('touchReset').addEventListener('click', resetPlayer);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      setPaused(true);
+      audio.update(player, false); // tab ẩn thì không còn khung hình nào để tắt tiếng máy
+    });
     window.addEventListener('blur', () => setPaused(true));
 
     // ------------------------------------------------------------ luật đua
@@ -195,7 +202,8 @@
       player.lane = 0; player.laneNow = player.lateral;
       hud.message('', 0);
       show('finish');
-      $('again').focus();
+      // Không tự chọn nút "Đua lại": phím cách là phanh tay, lỡ bấm sẽ mất bảng kết quả.
+      if (document.activeElement) document.activeElement.blur();
     }
 
     function updateWrongWay(dt) {
@@ -224,8 +232,8 @@
         else {
           // Đối thủ chờ bạn một chút khi dẫn xa, cố hơn một chút khi bị bỏ lại.
           const lead = (car.progress - player.progress) / track.length;
-          const rubber = car === player ? 0.8 : 1 - R.clamp(lead * 0.3, -0.06, 0.1);
-          const pace = car.finishTime !== null ? 0.6 : base * (car.skill || 1) * rubber;
+          const rubber = 1 - R.clamp(lead * 0.3, -0.06, 0.1);
+          const pace = car.finishTime !== null ? 0.6 : base * car.skill * rubber;
           R.driveAI(car, track, cars, pace, dt);
         }
         R.stepCar(car, track, dt);
@@ -251,6 +259,11 @@
       camHeading += R.wrapAngle(player.heading - camHeading) * (view.fixed ? 1 : k);
       const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
       camera.position.set(player.x - fx * view.back, view.up, player.z - fz * view.back);
+      // Không để camera lọt vào khán đài hay hàng cây phía sau hàng rào.
+      const p = track.project(camera.position.x, camera.position.z, player.trackIndex);
+      const over = p.lateral - R.clamp(p.lateral, -14.5, 14.5);
+      camera.position.x -= track.tz[p.index] * over;
+      camera.position.z += track.tx[p.index] * over;
       camLook.set(player.x + fx * view.look, view.height, player.z + fz * view.look);
       camera.lookAt(camLook);
     }
@@ -264,9 +277,10 @@
       } else {
         placeCamera(R.damp(5.5, dt));
         shake *= Math.exp(-7 * dt);
-        if (shake > 0.004) {
-          camera.position.x += (Math.random() - 0.5) * shake;
-          camera.position.y += (Math.random() - 0.5) * shake;
+        if (dt > 0 && shake > 0.004) {
+          const amount = CAMERAS[cameraIndex].fixed ? shake * 0.3 : shake;
+          camera.position.x += (Math.random() - 0.5) * amount;
+          camera.position.y += (Math.random() - 0.5) * amount;
         }
       }
       const base = camera.aspect < 1 ? 78 : 62; // màn hình dọc cần góc rộng hơn
@@ -310,14 +324,15 @@
     }
     window.addEventListener('resize', resize);
 
-    let last = performance.now(), pending = 0;
+    let last = performance.now();
     function frame(now) {
       requestAnimationFrame(frame);
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
       if (!state.paused) {
-        pending += dt;
-        while (pending >= STEP) { step(STEP); pending -= STEP; }
+        // Chia đều khung hình thành các bước nhỏ, nên xe đi đúng bằng thời gian đã trôi qua và không bị giật.
+        const n = Math.ceil(dt / STEP - 0.05);
+        for (let i = 0; i < n; i++) step(dt / n);
       }
       render(state.paused ? 0 : dt);
     }
@@ -345,7 +360,7 @@
     let next = 0, budget = 0;
     return {
       emit(x, z, dusty, dt) {
-        budget = Math.min(3, budget + dt * 60); // tối đa khoảng 60 hạt mỗi giây
+        budget = Math.min(3, budget + dt * 60); // tối đa khoảng 60 hạt mỗi giây cho mỗi xe
         if (budget < 1) return;
         budget -= 1;
         const p = pool[next];
