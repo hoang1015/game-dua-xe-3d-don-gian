@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Game đua xe 3D đơn giản</title>
+  <meta name="description" content="Game đua xe 3D chạy ngay trên trình duyệt, viết bằng Three.js.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="view" aria-label="Khung cảnh cuộc đua"></canvas>
+
+  <div id="hud">
+    <dl class="stats">
+      <div><dt>Hạng</dt><dd id="position">1/4</dd></div>
+      <div><dt>Vòng</dt><dd id="lap">1/3</dd></div>
+      <div><dt>Thời gian</dt><dd id="time">0:00.00</dd></div>
+      <div><dt>Vòng nhanh nhất</dt><dd id="best">--:--.--</dd></div>
+    </dl>
+    <canvas id="minimap" aria-label="Bản đồ đường đua"></canvas>
+    <div class="speed">
+      <span id="speed">0</span><small>km/h</small>
+      <div class="bar"><div id="speedBar"></div></div>
+    </div>
+    <div id="wrongWay" hidden>Ngược chiều!</div>
+    <div id="message" role="status"></div>
+  </div>
+
+  <div id="touch">
+    <div class="corner">
+      <button type="button" data-hold="left" aria-label="Rẽ trái">◀</button>
+      <button type="button" data-hold="right" aria-label="Rẽ phải">▶</button>
+    </div>
+    <div class="tools">
+      <button type="button" id="touchPause">Dừng</button>
+      <button type="button" id="touchCamera">Góc nhìn</button>
+      <button type="button" id="touchReset">Về đường</button>
+    </div>
+    <div class="corner">
+      <button type="button" data-hold="down" aria-label="Phanh và lùi">▼</button>
+      <button type="button" data-hold="up" aria-label="Ga">▲</button>
+    </div>
+  </div>
+
+  <section id="menu" class="screen">
+    <h1>Đua xe 3D</h1>
+    <p>Ba vòng đua, ba đối thủ. Bạn xuất phát cuối hàng, hãy vượt hết để về nhất.</p>
+    <fieldset>
+      <legend>Độ khó</legend>
+      <label><input type="radio" name="difficulty" value="easy"><span>Dễ</span></label>
+      <label><input type="radio" name="difficulty" value="normal" checked><span>Vừa</span></label>
+      <label><input type="radio" name="difficulty" value="hard"><span>Khó</span></label>
+    </fieldset>
+    <button type="button" id="start" class="primary">Bắt đầu đua</button>
+    <ul class="keys">
+      <li><kbd>↑</kbd> <kbd>↓</kbd> Ga, phanh và lùi</li>
+      <li><kbd>←</kbd> <kbd>→</kbd> Đánh lái</li>
+      <li><kbd>Cách</kbd> Phanh tay để trượt</li>
+      <li><kbd>C</kbd> Đổi góc nhìn</li>
+      <li><kbd>R</kbd> Về giữa đường</li>
+      <li><kbd>P</kbd> Tạm dừng</li>
+      <li><kbd>M</kbd> Bật, tắt tiếng</li>
+    </ul>
+  </section>
+
+  <section id="pause" class="screen" hidden>
+    <h2>Tạm dừng</h2>
+    <button type="button" id="resume" class="primary">Chạy tiếp</button>
+    <button type="button" id="restart">Đua lại từ đầu</button>
+    <button type="button" id="mute">Tắt tiếng</button>
+    <button type="button" id="quit">Về menu</button>
+  </section>
+
+  <section id="finish" class="screen" hidden>
+    <h2 id="resultTitle">Về đích</h2>
+    <table>
+      <thead><tr><th>Hạng</th><th>Tay đua</th><th>Thời gian</th><th>Vòng tốt nhất</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+    <button type="button" id="again" class="primary">Đua lại</button>
+    <button type="button" id="toMenu">Về menu</button>
+  </section>
+
+  <section id="error" class="screen" hidden>
+    <h2>Không mở được đồ họa 3D</h2>
+    <p>Trình duyệt chưa bật WebGL. Hãy cập nhật trình duyệt hoặc bật tăng tốc phần cứng trong phần cài đặt, rồi tải lại trang.</p>
+  </section>
+
+  <noscript>Game cần JavaScript để chạy.</noscript>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/car.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
