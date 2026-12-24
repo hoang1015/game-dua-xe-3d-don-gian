@@ -2,11 +2,15 @@
 
 Game đua xe chạy ngay trên trình duyệt, viết bằng JavaScript và [Three.js](https://threejs.org). Bạn đua ba vòng với ba đối thủ do máy lái và xuất phát ở cuối hàng.
 
+**[Chơi ngay trên trình duyệt](https://hoang1015.github.io/game-dua-xe-3d-don-gian/)**
+
 ![Xe đỏ của người chơi đang bám theo xe xanh vào khúc cua](docs/screenshot.png)
 
 ## Cách chơi
 
-Tải mã nguồn về rồi bấm đúp vào `index.html`. Không cần cài đặt gì và không cần mạng, vì Three.js đã có sẵn trong thư mục `vendor`.
+Mở [link chơi](https://hoang1015.github.io/game-dua-xe-3d-don-gian/) là vào game luôn, không cần tải về.
+
+Muốn chơi khi không có mạng, hãy tải mã nguồn về rồi bấm đúp vào `index.html`. Không cần cài đặt gì, vì Three.js đã có sẵn trong thư mục `vendor`.
 
 | Phím | Tác dụng |
 | --- | --- |
